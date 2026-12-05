@@ -20,10 +20,11 @@ for name in sorted(set(failures) | set(passes)):
     total = failures[name] + passes[name]
     rows.append((name, failures[name], total, round(100 * failures[name] / total)))
 
-print("| Test | Failed | Runs | Failure rate |")
-print("|---|---|---|---|")
+table = ["| Test | Failed | Runs | Failure rate |", "|---|---|---|---|"]
 for name, failed, total, rate in rows:
-    print(f"| {name} | {failed} | {total} | {rate}% |")
+    table.append(f"| {name} | {failed} | {total} | {rate}% |")
+open("flaky.md", "w").write("\n".join(table) + "\n")
+print("\n".join(table))
 
 flaky = [name for name, failed, total, _ in rows if failed and failed < total]
 json.dump({"runs": len(runs), "flaky": flaky}, open("flaky.json", "w"))

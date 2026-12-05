@@ -30,17 +30,18 @@ jobs:
             pytest --junitxml=results/attempt-$i.xml || echo "attempt $i failed"
           done
       - name: Score each test
-        run: python flaky_report.py results >> "$GITHUB_STEP_SUMMARY"
-      - run: cat "$GITHUB_STEP_SUMMARY"; echo "---"; cat flaky.json
+        run: |
+          python flaky_report.py results
+          cat flaky.md >> "$GITHUB_STEP_SUMMARY"
       - name: Open, update or close the flaky issue
         uses: actions/github-script@v8
         with:
           script: |
             const { flaky } = require('./flaky.json');
-            const summary = require('fs').readFileSync(process.env.GITHUB_STEP_SUMMARY, 'utf8');
+            const summary = require('fs').readFileSync('flaky.md', 'utf8');
             const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", per_page: 100 });
             const issue = open.find((i) => i.title === "Flaky tests");
-            const table = summary.slice(summary.indexOf("| Test"));
+            const table = summary;
             if (flaky.length) {
               const body = `Tests that fail some runs but not others:\n\n${table}`;
               if (issue) await github.rest.issues.update({ ...context.repo, issue_number: issue.number, body });

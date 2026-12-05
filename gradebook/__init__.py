@@ -1,8 +1,5 @@
 """Gradebook helpers for the Bellwood High gradebook API."""
 
-import random
-
-
 def letter_grade(score):
     if score >= 90:
         return "A"
@@ -22,8 +19,7 @@ def class_average(scores):
 def curve(scores):
     """Rank students by score; ties are broken so the ranking is total.
 
-    The tie-break draws a random key per student, which keeps the ranking
-    total but makes the order of tied students change between calls.
+    Ties are broken by name so the ranking is stable between calls.
     """
-    ranked = sorted(scores.items(), key=lambda item: (-item[1], random.random()))
+    ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
     return [student for student, _ in ranked]

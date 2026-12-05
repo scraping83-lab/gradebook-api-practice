@@ -31,6 +31,7 @@ jobs:
           done
       - name: Score each test
         run: python flaky_report.py results >> "$GITHUB_STEP_SUMMARY"
+      - run: cat "$GITHUB_STEP_SUMMARY"; echo "---"; cat flaky.json
       - name: Open, update or close the flaky issue
         uses: actions/github-script@v8
         with:

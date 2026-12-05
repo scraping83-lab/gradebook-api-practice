@@ -1,0 +1,50 @@
+name: Flaky test watch
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install pytest
+      - name: Run the suite eight times
+        run: |
+          mkdir results
+          for i in 1 2 3 4 5 6 7 8; do
+            pytest --junitxml=results/attempt-$i.xml || echo "attempt $i failed"
+          done
+      - name: Score each test
+        run: python flaky_report.py results >> "$GITHUB_STEP_SUMMARY"
+      - name: Open, update or close the flaky issue
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { flaky } = require('./flaky.json');
+            const summary = require('fs').readFileSync(process.env.GITHUB_STEP_SUMMARY, 'utf8');
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", per_page: 100 });
+            const issue = open.find((i) => i.title === "Flaky tests");
+            const table = summary.slice(summary.indexOf("| Test"));
+            if (flaky.length) {
+              const body = `Tests that fail some runs but not others:\n\n${table}`;
+              if (issue) await github.rest.issues.update({ ...context.repo, issue_number: issue.number, body });
+              else await github.rest.issues.create({ ...context.repo, title: "Flaky tests", body });
+            } else if (issue) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body: "No flaky tests in the last eight runs. Closing." });
+              await github.rest.issues.update({ ...context.repo, issue_number: issue.number, state: "closed" });
+            }
